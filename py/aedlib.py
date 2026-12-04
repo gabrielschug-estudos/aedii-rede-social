@@ -29,7 +29,7 @@ Todo código escrito ou gerado para este projeto DEVE seguir:
 import os
 
 VERSAO = "2.6"
-_RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+_RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)),"..", "data")
 
 
 def social_ler_csv(nome):

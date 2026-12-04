@@ -10,9 +10,12 @@ em quantos arquivos quiser dentro desta pasta.
 import aedlib  # biblioteca base do projeto (obrigatória - não remova)
 import json
 import sys
-from funcionalidades.hash_table import TabelaDispersaSocial
-from funcionalidades.ajuda import social_exibir_ajuda
 
+from estruturas.hash_table import TabelaDispersaSocial
+from estruturas.grafo import GrafoSocial
+
+from comandos.ajuda import social_exibir_ajuda
+from comandos.sugerir import MonteSocial, social_sugerir
 
 #=====< 1. FUNÇÃO PRINCIPAL >=============================================================
 def main():
@@ -25,8 +28,9 @@ def main():
 
     #=====< 1.2 Cria a tabela hash e preenche com os dados >==============================
     
-    # Instancia a tabela hash
-    tabela_usuarios = TabelaDispersaSocial()
+    # Instancias
+    tabela_usuarios = TabelaDispersaSocial()        # tabela hash
+    grafo = GrafoSocial()                           # grafo direcionado
     id_para_usuario = {}
     
     # Preenche a tabela com os dados dos usuários
@@ -70,6 +74,10 @@ def main():
             dados_seguido = tabela_usuarios.social_buscar(username_seguido)
             if dados_seguido:
                 dados_seguido["total_seguidores"] += 1
+
+        # Adiciona a aresta no GRAFO
+        if username_seguidor and username_seguido:
+            grafo.social_adicionar_aresta(username_seguidor, username_seguido)
 
     # Processa posts
     for post in posts:
@@ -122,5 +130,56 @@ def main():
                 print(f"\n❌ Usuario '{chave_busca}' nao encontrado.", file=sys.stderr)
             sys.exit(1)
 
+    ##=====< 1.4  >===================================================
+    elif comando == "sugerir":
+        if len(sys.argv) < 4: # Verifica se há @usuário e k
+            print("Erro. Informe o nome do usuário e o número de sugestões. Uso: python py/main.py sugerir @usuario <k> [--json]", file=sys.stderr)
+            sys.exit(1)
+
+        usuario = sys.argv[2]
+        str_k = sys.argv[3]
+
+        # Trata se inverter a ordem dos argumentos
+        if usuario == "--json" or str_k == "--json":
+            print("Erro. Informe o @usuario e o número de sugestões. Uso: python py/main.py sugerir @usuario <k> [--json]", file=sys.stderr)
+            sys.exit(1)
+
+        # Validação do parametro k, que deve ser inteiro
+        try:
+            k = int(str_k)
+            if k <= 0:
+                raise ValueError
+        except ValueError:
+            print(
+                "Erro: o parâmetro <k> deve ser um número inteiro positivo. Uso: python py/main.py sugerir @usuario <k> [--json]",
+                file=sys.stderr
+            )
+            sys.exit(1)
+
+        # Validação usuário inexistente
+        if tabela_usuarios.social_buscar(usuario) is None:
+            if saida_json:
+                print(json.dumps({"erro": f"Usuário '{usuario}' não encontrado."}, indent=4), file=sys.stderr)
+            else:
+                print(f"Erro: ❌ Usuário '{usuario}' não encontrado.", file=sys.stderr)
+            sys.exit(1)
+
+        # Execução do algoritmo de sugestão (grafo + heap)
+        sugestoes = social_sugerir(grafo, usuario, k)
+
+        # Formatação da saída
+        if saida_json:
+            print(json.dumps(sugestoes, indent=4, ensure_ascii=False))
+        else:
+            print(f"\nSugestões de amigos para {usuario} (Top-{k}):")
+            if not sugestoes:
+                print("  Nenhuma sugestão encontrada.")
+            else:
+                for s in sugestoes:
+                    print(f"  • {s['usuario_sugerido']:<20} | Conexões em comum: {s['conexao']}")
+            sys.exit(0)
+
 if __name__ == "__main__":
     main()
+
+    
