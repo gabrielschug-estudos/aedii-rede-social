@@ -136,25 +136,50 @@ def main():
             print("Erro. Informe o nome do usuário e o número de sugestões. Uso: python py/main.py sugerir @usuario <k> [--json]", file=sys.stderr)
             sys.exit(1)
 
-    usuario = sys.argv[2]
-    str_k = sys.argv[3]
+        usuario = sys.argv[2]
+        str_k = sys.argv[3]
 
-    # Trata se inverter a ordem dos argumentos
-    if usuario == "--json" or str_k == "--json":
-        print("Erro. Informe o @usuario e o número de sugestões. Uso: python py/main.py sugerir @usuario <k> [--json]", file=sys.stderr)
-        sys.exit(1)
+        # Trata se inverter a ordem dos argumentos
+        if usuario == "--json" or str_k == "--json":
+            print("Erro. Informe o @usuario e o número de sugestões. Uso: python py/main.py sugerir @usuario <k> [--json]", file=sys.stderr)
+            sys.exit(1)
 
-    # Validação do parametro k, que deve ser inteiro
-    try:
-        k = int(str_k)
-        if k <= 0:
-            raise ValueError
-    except ValueError:
-        print()
+        # Validação do parametro k, que deve ser inteiro
+        try:
+            k = int(str_k)
+            if k <= 0:
+                raise ValueError
+        except ValueError:
+            print(
+                "Erro: o parâmetro <k> deve ser um número inteiro positivo. Uso: python py/main.py sugerir @usuario <k> [--json]",
+                file=sys.stderr
+            )
+            sys.exit(1)
 
-        # TODO ...
+        # Validação usuário inexistente
+        if tabela_usuarios.social_buscar(usuario) is None:
+            if saida_json:
+                print(json.dumps({"erro": f"Usuário '{usuario}' não encontrado."}, indent=4), file=sys.stderr)
+            else:
+                print(f"Erro: ❌ Usuário '{usuario}' não encontrado.", file=sys.stderr)
+            sys.exit(1)
 
+        # Execução do algoritmo de sugestão (grafo + heap)
+        sugestoes = social_sugerir(grafo, usuario, k)
 
+        # Formatação da saída
+        if saida_json:
+            print(json.dumps(sugestoes, indent=4, ensure_ascii=False))
+        else:
+            print(f"\nSugestões de amigos para {usuario} (Top-{k}):")
+            if not sugestoes:
+                print("  Nenhuma sugestão encontrada.")
+            else:
+                for s in sugestoes:
+                    print(f"  • {s['usuario_sugerido']:<20} | Conexões em comum: {s['conexao']}")
+            sys.exit(0)
 
 if __name__ == "__main__":
     main()
+
+    

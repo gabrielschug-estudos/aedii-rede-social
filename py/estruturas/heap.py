@@ -30,6 +30,7 @@ class MonteSocial:
             self._social_sift_down(0)
         return raiz
 
+
     # Funções auxiliares para manter a propriedade de heap
     def _social_sift_up(self, indice):
         """[SOCIAL-26] Auxiliar: Sobe o elemento no indice até a posição correta."""

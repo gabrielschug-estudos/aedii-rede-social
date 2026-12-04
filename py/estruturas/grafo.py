@@ -1,6 +1,6 @@
 # padrão aedlib 2.6
 
-from funcionalidades.tabela_dispersa import TabelaDispersaSocial
+from estruturas.hash_table import TabelaDispersaSocial
 
 class GrafoSocial:
   """[SOCIAL-26] Grafo direcionado de conexões, reutilizando a Tabela Dispersa Social."""
