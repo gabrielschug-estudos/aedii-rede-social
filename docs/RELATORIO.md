@@ -2,13 +2,18 @@
 
 ## O que foi feito
 
-#### 3.1 BUSCAR (hash)
+#### 3.1 BUSCAR (Hash Table)
 
-- Implementei o comando `buscar <@usuario>` com oção para saída em `--json` ou em texto e comando `ajuda`
-- Criei a estrutura de **Tabela Hash** (`TabelaDispersaSocial`) utilizando **lista encadeada** (`No`) e **função hash** atraves do algoritmo `djb2`.
-- Para contagens criei um novo dicionário `id_para_usuario` para contabilizar `seguidores`, `seguindo`e`posts`.
+- Implementei o comando `buscar <@usuario>` com opção para saída em `--json` ou em texto e comando `ajuda`
+  - **Tabela Hash** (`TabelaDispersaSocial`) utilizando **lista encadeada** (`No`) e **função hash** atraves do algoritmo `djb2`.
+  - Para contagens criei um novo dicionário `id_para_usuario` para contabilizar `seguidores`, `seguindo`e`posts`.
 
-#### 3.2
+#### 3.2 SUGERIR (Grafo + Heap)
+
+- Implementei o comando `sugerir <@usuario> <k> [--json]` para recomendar até k usuários amigos de amigos (grafo distância 2).
+  - Classe `GrafoSocial` que é um grafo direcionado com lista de adjacência sobre a `TabelaDispersaSocial`.
+  - Classe `MonteSocial` (Max-Heap) binária em array com `sift-up`e `sift-down`
+  - Módulo `social_sugerir` para fazer todo o processo de sugestão (travessia em 2 camadas, filtro e Top-K)
 
 #### 3.3
 
@@ -23,25 +28,43 @@
 - Cria dicionário `id_para_usuario`
 - Alimenta a tabela hash com contagens
 - Faz parse de argumentos da `sys.argv`
+- Popula o `GrafoSocial` com 15k arestas de `seguidores.csv`
+- Valida parâmetros de entrada da CLI
 
-#### py/funcionalidades/hash_table.py
+#### py/estruturas/hash_table.py
 
-- Contém classes `No`, `TabelaDispersaSocial`e algoritmo `djb2`
+- Contém classes `No`, `TabelaDispersaSocial`e algoritmo `djb2
+
+#### py/estruturas/grafo.py
+
+- Contém a classe `GrafoSocial`. Ela utiliza a `TabelaDispersaSocial` pra mapear cada @usuário à uma lista simples de pessoas seguidas.
+
+#### py/estruturas/heap.py
+
+- Contém a classe `MonteSocial`. Ela implementa uma Max-Heap sobre um array simples com cálculos de índices pai/filho
+
+#### py/comandos/sugerir.py
+
+- Contém a função `social_sugerir`. Ela realiza a busca em 2 camadas, filtra candidatos inválidos, contabiliza frequencias em uma tabela hash temporária e extrai os K primeiros elementos do Heap.
 
 #### py/funcionalidades/ajuda.py
 
 - Criei este módulo contendo `social_exibir_ajuda()` para diminuir a entrada do programa.
 
-`
-
 ## Escolhas tomadas e Motivo
 
 #### 3.1 BUSCAR (hash)
 
-- Função hash: Escolhi o algoritmo `djb2` por ser apresentar uma boa distribuição. É uma função que minimiza ocorrências de colisões entre anagramas, é simples e entrega performance para o este caso.
-- Tratamento de Colisões: Utilizei listas encadeadas utilizando a classe `No`. Inserções são incluidas no início da lista.
-- Tamanho da Tabela: 2003. Como há 2000 usuários cadastrado escolhi por ser o nº primo mais proximo do tamanho da tabela (evita numeros pares com padrões que tendem à gerar colisões), reduzinho colisões com o módulo(%).
-- Chave da tabela: foi utilizada strings `@usuario`. Para buscar contagens crie dicionário auxiliar `id_para_usuario` para fazer comparação O(1) entre as tabelas.
+- **Função hash**: Escolhi o algoritmo `djb2` por ser apresentar uma boa distribuição. É uma função que minimiza ocorrências de colisões entre anagramas, é simples e entrega performance para o este caso.
+- **Tratamento de Colisões**: Utilizei listas encadeadas utilizando a classe `No`. Inserções são incluidas no início da lista.
+- **Tamanho da Tabela**: 2003. Como há 2000 usuários cadastrado escolhi por ser o nº primo mais proximo do tamanho da tabela (evita numeros pares com padrões que tendem à gerar colisões), reduzinho colisões com o módulo(%).
+- **Chave da tabela**: foi utilizada strings `@usuario`. Para buscar contagens crie dicionário auxiliar `id_para_usuario` para fazer comparação O(1) entre as tabelas.
+
+#### 3.2 SUGERIR
+
+- **Grafo**: reutilizei a `TabelaDispersaSocial` para associar cada @usuário com a lista de conexões em o(1).
+- **Top-K com Max-Heap**: para inserir dados na Max-Heap, utilizou tuplas `(conexoes, @usuario)`. Ao inves de ordenação tradicional, a Max-Heap permite que o maior elemento fique na raiz e exige apenas K extrações de tempo O(logN).
+- **Contagem Temporária de Distância 2**: utilizei istância temporária de `TabelaDispersaSocial` para acumular as frequencias de conexões dos usuários, garantindo verificação de duplicatas sem utilizar conjuntos nativo.
 
 ## Complexidade de cada comando e sua justificativa
 
@@ -51,22 +74,44 @@
 
 #### 3.1 BUSCAR <@usuario>:
 
-- Tempo: O(1) em casos médios para calcular hash e encontrar o nó na lista encadeada, com a boa distruibuição do algoritmo `djb2`. No pior caso percorreria o total de usuários com O(n).
+- Tempo: `O(1)` em casos médios para calcular hash e encontrar o nó na lista encadeada, com a boa distruibuição do algoritmo `djb2`. No pior caso percorreria o total de usuários com O(n).
 
 #### 3.2 SUGERIR <@usuario> <k>>:
-- Tempo: O trecho `Contar amigos de amigos` obtemos os amigos diretos (distancia 1) e para cada um destes percorremos seus amigos (distancia 2). Essa estrutura de repetição aninhada se limita à "vizinhança local" de raio 2 no grafo, similar a uma BFS de 2 níveis. Ela não percorre todo grafo (não é O(N^2)). 
+
+- Tempo `O(distancia1 * distancia2 + TotalUsuarios log TotalUsuariosUsuario + K log TotalUsuariosUsuario)`: O trecho `Contar amigos de amigos` obtemos os amigos diretos (distancia 1) e para cada um destes percorremos seus amigos (distancia 2). Essa estrutura de repetição aninhada se limita à "vizinhança local" de raio 2 no grafo, similar a uma BFS de 2 níveis. Ela não percorre todo grafo (não é O(N^2)).
 - A inserção e a remoção dos `amigos de amigos` na Heap leva tempo logarítmico para selecionar os K primeiros.
+- Espaço Auxiliar: `O(TotalUsuarios)`: armazenou a tabela temporária e a Heap.
 
 ## Testes
 
-| Funcionalidade | Teste                            | Entrada                                          | Saída                                                            |
-| -------------- | -------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------- |
-| 3.1 Buscar     | Usuario existente, formato texto | `python py/main.py buscar @andre_cardoso`        | Com informações em`print(...)`                                   |
-| 3.1 Buscar     | Usuário existente, formato .json | `python py/main.py buscar @andre_cardoso --json` | Objeto`json.dumps(...)`                                          |
-| 3.1 Buscar     | Usuário Inexistente              | `python py/main.py buscar @fanstama`             | Mensagem: Usuário não encontrado com`sys.stderr` e `sys.exit(1)` |
-| 3.1 Buscar     | Falta de Parâmetro Obrigatório   | `python py/main.py buscar`                       | Mensagem de erro, exemplo e`sys.stderr`+ `sys.exit(1)`           |
-| Main           | Comando de Ajuda                 | `python py/main.py ajuda`                        | Manual explicativo na CLI +`sys.exit(0)`                         |
-|                |                                  |                                                  |                                                                  |
+| Funcionalidade | Teste                               | Entrada                                                    | Saída                                                              |
+| -------------- | ----------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| Main           | Comando de Ajuda                    | `python py/main.py ajuda`                                  | Manual explicativo na CLI +`sys.exit(0)`                           |
+| 3.1 Buscar     | Usuario existente, formato texto    | `python py/main.py buscar @andre_cardoso`                  | Com informações em`print(...)`                                     |
+| 3.1 Buscar     | Usuário existente, formato .json    | `python py/main.py buscar @andre_cardoso --json`           | Objeto`json.dumps(...)`                                            |
+| 3.1 Buscar     | Usuário Inexistente                 | `python py/main.py buscar @fanstama`                       | Mensagem: Usuário não encontrado com`sys.stderr` e `sys.exit(1)`   |
+| 3.1 Buscar     | Falta de Parâmetro Obrigatório      | `python py/main.py buscar`                                 | Mensagem de erro, exemplo e`sys.stderr`+ `sys.exit(1)`             |
+| 3.2 Sugerir    | Padrão Saída Texto                  | `python py/main.py sugerir @andre\_cardoso 5`              | 5 candidatos distancia 2 ordenados pelo nº de conexões decrescente |
+| 3.2 Sugerir    | Formatado em JSON                   | `python py/main.py sugerir @andre\_cardoso 5 --json`       | Lista JSON contendo`usuario` e `conexoes em comum`                 |
+| 3.2 Sugerir    | Caso de Borda: K > Candidatos       | `python py/main.py sugerir @andre\_cardoso 5000`           | Heap extraiu tudo e encerrou sem lançar erro                       |
+| 3.2 Sugerir    | Caso de Borda — Usuário Inexistente | `python py/main.py sugerir @usuario\_inexistente 5`        | Mensagem de erro + envio para`sys.stderr`+ saída com código 1      |
+| 3.2 Sugerir    | Caso de Borda — Usuário sem conexão | `python py/main.py sugerir @usuario\_sem\_amigos 5 --json` | Lista vazia [] em JSON e saída com código 0                        |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+|                |                                     |                                                            |                                                                    |
+
+**Sugestão Formatada (Saída JSON):**
+
+**Sugestão Formatada (Saída JSON):**
 
 - Realizados 5 testes:
   - Usuario existente, formato texto: python py/main.py buscar @andre_cardoso`. Saída: Com informações em `print(...)`
