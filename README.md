@@ -20,7 +20,7 @@ cd <pasta-do-repositorio>
 Escolha **uma** linguagem e trabalhe apenas na pasta dela:
 
 | Linguagem  | Pasta | Como rodar           |
-|------------|-------|----------------------|
+| ---------- | ----- | -------------------- |
 | Python 3   | `py/` | `python3 py/main.py` |
 | JavaScript | `js/` | `node js/main.js`    |
 
@@ -33,23 +33,28 @@ O `main` só lê os três arquivos de dados e mostra quantos registros carregou.
 Os três arquivos ficam na raiz do repositório. Eles usam `;` como separador e têm cabeçalho na primeira linha. **Não altere os arquivos de dados.**
 
 **`usuarios.csv`**
+
 ```
 id;usuario;nome;data_cadastro
 1;@henrique_nascimento;Henrique Nascimento;2022-10-26
 ```
+
 `usuario` é único e sempre começa com `@`.
 
 **`seguidores.csv`**: cada linha é uma conexão dirigida, em que `seguidor` segue `seguido` (pelo `id`).
+
 ```
 seguidor;seguido
 440;243
 ```
 
 **`posts.csv`**
+
 ```
 id;autor;data;curtidas;texto
 1;1844;2025-09-01;1;Incrível treino treino almoço bug algoritmo
 ```
+
 `autor` é o `id` do usuário, e `data` está no formato `AAAA-MM-DD`.
 
 ---
@@ -59,34 +64,44 @@ id;autor;data;curtidas;texto
 O programa recebe comandos no terminal e responde a cada um. O formato abaixo é uma **sugestão**: você pode usar um menu numerado, por exemplo, desde que todas as funcionalidades existam.
 
 ### 3.1 `BUSCAR @usuario`: tabela hash
+
 Mostra os dados do usuário: nome, data de cadastro, quantos segue, quantos seguidores tem e quantos posts publicou.
+
 - A busca por `@usuario` deve ser feita em uma **tabela hash implementada por você**, com função de hash própria e tratamento de colisões (encadeamento ou endereçamento aberto, à sua escolha).
 - Se o usuário não existir, informe isso claramente.
 
 ### 3.2 `SUGERIR @usuario k`: grafo + heap
+
 Sugere até `k` pessoas para o usuário seguir, no estilo "amigos de amigos".
+
 - **Candidatos:** quem é seguido por alguém que o usuário segue, ou seja, quem está a distância 2 no grafo. Ficam de fora o próprio usuário e quem ele já segue.
 - **Ordem:** pelo número de conexões em comum, isto é, quantas pessoas que o usuário segue também seguem o candidato, do maior para o menor.
 - O grafo deve ser representado por você (lista de adjacência é o recomendado), e a seleção dos `k` melhores deve usar uma **heap implementada por você**.
 
 ### 3.3 `COMUNIDADES`: grafo
+
 Encontra as comunidades da rede, tratando "seguir" como uma ligação **não dirigida** entre os dois usuários. Cada comunidade é um **componente conexo**.
+
 - Mostre quantas comunidades existem e o tamanho de cada uma, da maior para a menor.
 - Mostre também quantos usuários estão totalmente isolados.
 - Use BFS ou DFS implementada por você.
 
 ### 3.4 `POSTS_ENTRE data1 data2`: árvore AVL
+
 Lista os posts publicados entre `data1` e `data2`, com as duas datas incluídas, em ordem cronológica.
+
 - Os posts devem estar indexados por data em uma **árvore AVL implementada por você**, com as rotações.
 - A consulta por intervalo **não pode** percorrer a árvore inteira: ela deve descer apenas pelos ramos que podem conter datas do intervalo.
 - Mostre também quantos posts foram encontrados.
 
 ### 3.5 `TOP_SEGUIDOS k` e `TOP_CURTIDOS k`: heap
+
 - `TOP_SEGUIDOS k`: os `k` usuários com mais seguidores.
 - `TOP_CURTIDOS k`: os `k` posts com mais curtidas, com autor, data e texto.
 - Use a **sua heap**. Explique no relatório se usou heap de máximo ou de mínimo, e por quê.
 
 ### 3.6 `RANKING`: ordenação
+
 Gera o ranking de **todos** os usuários por "engajamento", definido como:
 
 ```
@@ -98,6 +113,7 @@ engajamento = seguidores × 2 + soma das curtidas dos seus posts
 - Mostre os 20 primeiros colocados e a posição de um usuário informado, se quiser.
 
 ### 3.7 Bônus (opcional): API de consulta via linha de comando
+
 **Depois** de concluir os itens 3.1 a 3.6, transforme o programa em uma **API de linha de comando**. Assim, qualquer consulta é feita em uma única chamada no terminal, sem menu interativo:
 
 ```bash
@@ -115,6 +131,7 @@ python3 py/main.py ajuda
 Em JavaScript, os mesmos comandos funcionam com `node js/main.js ...`.
 
 Requisitos:
+
 - **Todas** as funcionalidades de 3.1 a 3.6 ficam acessíveis por argumentos.
 - **Ajuda:** `ajuda`, ou um comando inválido, lista os comandos, os parâmetros de cada um e um exemplo de uso.
 - **Saída em JSON:** a opção `--json` troca a saída legível por **JSON válido**, para outro programa consumir o resultado. Exemplo: `python3 py/main.py top-seguidos 3 --json > saida.json`.
@@ -132,8 +149,8 @@ Requisitos:
 
 **Não é permitido** usar as estruturas prontas da linguagem para resolver o problema:
 
-| Python (proibido)                                                       | JavaScript (proibido)                                                        |
-|-------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| Python (proibido)                                                          | JavaScript (proibido)                                                                |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `dict`, `set`, `heapq`, `sorted()`, `list.sort()`, `bisect`, `collections` | `Map`, `Set`, `WeakMap`, objeto `{}` usado como dicionário, `Array.prototype.sort()` |
 
 - **Pode usar:** listas e arrays simples (acesso por índice, `append`/`push`, `pop`), classes, tipos primitivos e strings.
@@ -147,16 +164,16 @@ Requisitos:
 
 Entregue um arquivo `RELATORIO.md` (ou `RELATORIO.pdf`) na raiz do repositório. Ele deve explicar:
 
-1. **O que foi feito:** quais funcionalidades foram implementadas e quais ficaram incompletas, se houver.
-2. **Como foi feito:** como está organizado o código, quais arquivos existem e o que cada um faz.
-3. **Escolhas tomadas e por quê.** Exemplos:
-   - Qual função de hash você usou, como tratou colisões e qual tamanho de tabela escolheu.
-   - Por que AVL, e não uma lista ordenada, para as datas.
-   - Heap de máximo ou de mínimo no top-k.
-   - Qual algoritmo de ordenação você escolheu e por quê.
-   - Como o grafo foi representado.
-4. **Complexidade:** a complexidade de tempo de cada comando (seções 3.1 a 3.6), com uma justificativa curta.
-5. **Testes feitos manualmente:** quais comandos você executou, com quais entradas e quais saídas obteve. Inclua casos de borda, como usuário inexistente, `k` maior que o número de candidatos, intervalo de datas sem posts ou com datas invertidas, e usuário isolado. Prints ou trechos da saída do terminal são bem-vindos.
+- **O que foi feito:** quais funcionalidades foram implementadas e quais ficaram incompletas, se houver.
+- **Como foi feito:** como está organizado o código, quais arquivos existem e o que cada um faz.
+- **Escolhas tomadas e por quê.** Exemplos:
+  - Qual função de hash você usou, como tratou colisões e qual tamanho de tabela escolheu.
+  - Por que AVL, e não uma lista ordenada, para as datas.
+  - Heap de máximo ou de mínimo no top-k.
+  - Qual algoritmo de ordenação você escolheu e por quê.
+  - Como o grafo foi representado.
+- **Complexidade:** a complexidade de tempo de cada comando (seções 3.1 a 3.6), com uma justificativa curta.
+- **Testes feitos manualmente:** quais comandos você executou, com quais entradas e quais saídas obteve. Inclua casos de borda, como usuário inexistente, `k` maior que o número de candidatos, intervalo de datas sem posts ou com datas invertidas, e usuário isolado. Prints ou trechos da saída do terminal são bem-vindos.
 
 Na dupla, identifique os dois integrantes no início do relatório.
 
