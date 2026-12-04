@@ -53,6 +53,10 @@
 
 - Tempo: O(1) em casos médios para calcular hash e encontrar o nó na lista encadeada, com a boa distruibuição do algoritmo `djb2`. No pior caso percorreria o total de usuários com O(n).
 
+#### 3.2 SUGERIR <@usuario> <k>>:
+- Tempo: O trecho `Contar amigos de amigos` obtemos os amigos diretos (distancia 1) e para cada um destes percorremos seus amigos (distancia 2). Essa estrutura de repetição aninhada se limita à "vizinhança local" de raio 2 no grafo, similar a uma BFS de 2 níveis. Ela não percorre todo grafo (não é O(N^2)). 
+- A inserção e a remoção dos `amigos de amigos` na Heap leva tempo logarítmico para selecionar os K primeiros.
+
 ## Testes
 
 | Funcionalidade | Teste                            | Entrada                                          | Saída                                                            |
