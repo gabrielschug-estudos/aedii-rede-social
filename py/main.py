@@ -16,17 +16,28 @@ from estruturas.grafo import GrafoSocial
 
 from comandos.ajuda import social_exibir_ajuda
 from comandos.sugerir import MonteSocial, social_sugerir
+from comandos.top import social_top_seguidos, social_top_curtidos
 
 #=====< 1. FUNÇÃO PRINCIPAL >=============================================================
 def main():
-    #=====< 1.1 Carega os dados >=========================================================
+
+    #=====> Validação de argumentos antes de carregar os dados
+    if len(sys.argv) < 2:
+        social_exibir_ajuda()
+        return
+
+    comando = sys.argv[1]
+    saida_json = "--json" in sys.argv
+
+
+    #=====> 1.1 Carega os dados 
     usuarios, seguidores, posts = aedlib.social_carregar_dados()
 
     print(f"Usuários carregados:  {len(usuarios)}")
     print(f"Conexões carregadas:  {len(seguidores)}")
     print(f"Posts carregados:     {len(posts)}\n")
 
-    #=====< 1.2 Cria a tabela hash e preenche com os dados >==============================
+    # Cria as estruturas de dados
     
     # Instancias
     tabela_usuarios = TabelaDispersaSocial()        # tabela hash
@@ -92,12 +103,7 @@ def main():
                 dados_autor["total_posts"] += 1
 
 
-    #=====< 1.3 Exemplo de busca na tabela hash >=========================================
-    
-    # Identifica o comando e se deve ter saida em JSON
-    comando = sys.argv[1]
-    saida_json = "--json" in sys.argv
-    
+    #=====> Executa o comando solicitado
     
     if comando == "ajuda":
         social_exibir_ajuda()
@@ -113,7 +119,8 @@ def main():
         resultado_busca = tabela_usuarios.social_buscar(chave_busca)
         if resultado_busca:
             if saida_json:
-                print(json.dumps(resultado_busca, indent=4))
+                print(json.dumps(resultado_busca, indent=4), file=sys.stdout)
+                sys.exit(0)
             else:
                 print(f"\n✅ Usuário encontrado: {chave_busca}")
                 print(f"  • Nome: {resultado_busca['nome']}")
@@ -130,7 +137,7 @@ def main():
                 print(f"\n❌ Usuario '{chave_busca}' nao encontrado.", file=sys.stderr)
             sys.exit(1)
 
-    ##=====< 1.4  >===================================================
+    
     elif comando == "sugerir":
         if len(sys.argv) < 4: # Verifica se há @usuário e k
             print("Erro. Informe o nome do usuário e o número de sugestões. Uso: python py/main.py sugerir @usuario <k> [--json]", file=sys.stderr)
@@ -169,17 +176,118 @@ def main():
 
         # Formatação da saída
         if saida_json:
-            print(json.dumps(sugestoes, indent=4, ensure_ascii=False))
+            print(json.dumps(sugestoes, indent=4, ensure_ascii=False), file=sys.stdout)
+            sys.exit(0)
         else:
             print(f"\nSugestões de amigos para {usuario} (Top-{k}):")
             if not sugestoes:
                 print("  Nenhuma sugestão encontrada.")
             else:
                 for s in sugestoes:
-                    print(f"  • {s['usuario_sugerido']:<20} | Conexões em comum: {s['conexao']}")
+                    print(f"  • {s['usuario_sugerido']:<0} | Conexões em comum: {s['conexao']}")
+                sys.exit(0)
+        
+    elif comando == "top-seguidos":
+        if len(sys.argv) < 3:
+            print("Erro. Informe o número de usuários a serem listados. Uso: python py/main.py top-seguidos <k> [--json]", file=sys.stderr)
+            sys.exit(1)
+        
+        str_k = sys.argv[2]
+
+        if str_k == "--json":
+            print("Erro. Informe o número de usuários a serem listados. Uso: python py/main.py top-seguidos <k> [--json]", file=sys.stderr)
+            sys.exit(1)
+        
+        try:
+            k = int(str_k)
+            if k <= 0:
+                raise ValueError
+        except ValueError:
+            print(
+                "Erro: o parâmetro <k> deve ser um número inteiro positivo. Uso: python py/main.py top-seguidos <k> [--json]",
+                file=sys.stderr
+            )
+            sys.exit(1)
+        
+        resultado = social_top_seguidos(usuarios, tabela_usuarios, k)
+        if saida_json:
+            print(json.dumps(resultado, indent=4, ensure_ascii=False), file=sys.stdout)
             sys.exit(0)
+        else:
+            print(f"\nTop-{k} usuários com mais seguidores:")
+            if not resultado:
+                print("  Nenhum usuário encontrado.")
+            else:
+                for r in resultado:
+                    print(f"  • {r['username']:<20} | Seguidores: {r['total_seguidores']:>3} | Nome: {r['nome']}")
+            sys.exit(0)
+
+    elif comando == "top-curtidos":
+        if len(sys.argv) < 3:
+            print("Erro. Informe o número de posts a serem listados. Uso: python py/main.py top-curtidos <k> [--json]", file=sys.stderr)
+            sys.exit(1)
+        
+        str_k = sys.argv[2]
+
+        if str_k == "--json":
+            print("Erro. Informe o número de posts a serem listados. Uso: python py/main.py top-curtidos <k> [--json]", file=sys.stderr)
+            sys.exit(1)
+        
+        try:
+            k = int(str_k)
+            if k <= 0:
+                raise ValueError
+        except ValueError:
+            print(
+                "Erro: o parâmetro <k> deve ser um número inteiro positivo. Uso: python py/main.py top-curtidos <k> [--json]",
+                file=sys.stderr
+            )
+            sys.exit(1)
+        
+        resultado = social_top_curtidos(posts, id_para_usuario, k)
+        if saida_json:
+            print(json.dumps(resultado, indent=4, ensure_ascii=False), file=sys.stdout)
+            sys.exit(0)
+        else:
+            print(f"\nTop-{k} posts com mais curtidas:")
+            if not resultado:
+                print("  Nenhum post encontrado.")
+            else:
+                for i, r in enumerate(resultado):
+                    print(f"  • {i+1:>2}. {r['curtidas']:<4} | Autor: {r['username_autor']:<20} | Data: {r['data']:<10} | ID:{r['post_id']:<5}: {r['texto']} ")
+            sys.exit(0)
+
 
 if __name__ == "__main__":
     main()
 
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
